@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Операция: Свобода 35 • Life RPG</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --card: #141923;
+    --card-border: #232b3b;
+    --text: #f0f4f8;
+    --muted: #8b9bb4;
+    --green: #00e676;
+    --gold: #ffd740;
+    --red: #ff5252;
+    --purple: #b388ff;
+    --blue: #40c4ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 16px; max-width: 680px; margin: 0 auto; padding-bottom: 60px; }
+  
+  /* PIN Lock */
+  #lockScreen { position: fixed; inset: 0; background: var(--bg); z-index: 999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+  #lockScreen input { background: var(--card); border: 1px solid var(--purple); color: white; font-size: 24px; text-align: center; padding: 12px; border-radius: 12px; width: 180px; margin: 16px 0; letter-spacing: 6px; }
+  
+  .btn { background: linear-gradient(135deg, #7c4dff, #448aff); color: white; border: none; padding: 12px 20px; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 15px; transition: 0.2s; }
+  .btn:active { transform: scale(0.97); }
+  .btn-sm { padding: 8px 12px; font-size: 13px; border-radius: 8px; }
+  .btn-danger { background: rgba(255, 82, 82, 0.15); color: var(--red); border: 1px solid var(--red); }
+
+  .card { background: var(--card); border: 1px solid var(--card-border); border-radius: 18px; padding: 18px; margin-bottom: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+  .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .badge { background: rgba(179, 136, 255, 0.15); color: var(--purple); padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; border: 1px solid rgba(179, 136, 255, 0.3); }
+  
+  /* Sims Hero Stage */
+  .hero-stage { display: flex; align-items: center; gap: 18px; background: radial-gradient(circle at 30% 50%, #1e2738 0%, #111620 100%); border-radius: 16px; padding: 16px; border: 1px solid #2a3447; position: relative; overflow: hidden; }
+  .avatar-wrap { position: relative; width: 90px; height: 115px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; flex-shrink: 0; }
+  .plumbob { width: 22px; height: 34px; clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); background: var(--green); animation: float 2.4s ease-in-out infinite; margin-bottom: 6px; box-shadow: 0 0 18px var(--green); transition: background 0.4s; }
+  @keyframes float { 0%, 100% { transform: translateY(0) scaleX(1); } 50% { transform: translateY(-7px) scaleX(0.88); } }
+  .hero-emoji { font-size: 56px; line-height: 1; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.6)); }
+  .hero-info h2 { font-size: 20px; margin-bottom: 4px; }
+  .hero-rank { color: var(--gold); font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+  
+  .xp-bar-bg { background: #090c10; height: 10px; border-radius: 99px; overflow: hidden; border: 1px solid #263042; }
+  .xp-bar-fill { height: 100%; background: linear-gradient(90deg, var(--purple), var(--blue)); width: 0%; transition: width 0.5s ease; }
+  .xp-text { font-size: 12px; color: var(--muted); margin-top: 5px; display: flex; justify-content: space-between; }
+
+  /* Growth Zone Alert */
+  .growth-alert { background: rgba(255, 82, 82, 0.1); border: 1px solid rgba(255, 82, 82, 0.4); border-radius: 12px; padding: 12px 14px; margin-top: 14px; display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .growth-alert strong { color: var(--red); }
+
+  /* Boss Debt Bar */
+  .boss-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .boss-title { font-weight: 700; color: var(--red); font-size: 15px; display: flex; align-items: center; gap: 6px; }
+  .boss-bar-bg { background: #261216; height: 14px; border-radius: 99px; overflow: hidden; border: 1px solid #4a1c24; }
+  .boss-bar-fill { height: 100%; background: linear-gradient(90deg, #ff1744, #ff9100); transition: width 0.5s ease; }
+  .debt-controls { display: flex; gap: 8px; margin-top: 12px; }
+  .debt-controls input { flex: 1; background: #0b0e14; border: 1px solid var(--card-border); color: white; padding: 9px 12px; border-radius: 10px; font-size: 14px; }
+
+  /* Stats Grid */
+  .stat-row { margin-bottom: 12px; }
+  .stat-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; font-weight: 600; }
+  .stat-bar { height: 8px; background: #0b0e14; border-radius: 99px; overflow: hidden; }
+  .stat-fill { height: 100%; border-radius: 99px; transition: width 0.4s; }
+
+  /* Quests */
+  .quest-item { display: flex; align-items: center; gap: 12px; padding: 12px; background: #19202c; border-radius: 12px; margin-bottom: 8px; border: 1px solid transparent; transition: 0.2s; cursor: pointer; }
+  .quest-item.done { opacity: 0.55; border-color: rgba(0, 230, 118, 0.3); }
+  .checkbox { width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--purple); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-weight: bold; color: #0b0e14; }
+  .quest-item.done .checkbox { background: var(--green); border-color: var(--green); }
+  .quest-meta { flex: 1; }
+  .quest-title { font-size: 14px; font-weight: 600; }
+  .quest-item.done .quest-title { text-decoration: line-through; }
+  .quest-tag { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .quest-xp { font-size: 12px; font-weight: 700; color: var(--gold); }
+
+  .add-quest-box { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--card-border); }
+  .add-quest-row { display: flex; gap: 8px; }
+  .add-quest-box input, .add-quest-box select { background: #0b0e14; border: 1px solid var(--card-border); color: white; padding: 10px; border-radius: 10px; font-size: 13px; }
+  .add-quest-box input { flex: 1; }
+
+  /* 365 Grid */
+  .grid-365 { display: grid; grid-template-columns: repeat(25, 1fr); gap: 3px; margin-top: 10px; }
+  .day-dot { aspect-ratio: 1; border-radius: 2px; background: #1e2533; }
+  .day-dot.active { background: var(--green); box-shadow: 0 0 4px var(--green); }
+  .day-dot.today { border: 1px solid var(--gold); }
+</style>
+</head>
+<body>
+
+<div id="lockScreen">
+  <div style="font-size: 42px;">🔮</div>
+  <h2 style="margin-top: 10px;">Операция: Свобода 35</h2>
+  <p style="color: var(--muted); font-size: 14px; margin-top: 6px;" id="lockHint">Придумайте 4-значный ПИН-код для защиты ваших данных</p>
+  <input type="password" id="pinInput" maxlength="4" inputmode="numeric" placeholder="••••">
+  <button class="btn" onclick="handlePin()">Войти в штаб</button>
+</div>
+
+<div class="header-top">
+  <div>
+    <span class="badge" id="dayCounterBadge">День 1 из 365</span>
+  </div>
+  <button class="btn btn-sm btn-danger" onclick="resetDaily()">Новый день ↻</button>
+</div>
+
+<!-- HERO CARD -->
+<div class="card">
+  <div class="hero-stage">
+    <div class="avatar-wrap">
+      <div class="plumbob" id="plumbob"></div>
+      <div class="hero-emoji" id="heroAvatar">🧙‍♂️</div>
+    </div>
+    <div class="hero-info" style="flex:1;">
+      <h2 id="heroLevelTitle">Уровень 1 • Искатель</h2>
+      <div class="hero-rank" id="heroStageDesc">Стадия: Пробуждение силы</div>
+      <div class="xp-bar-bg"><div class="xp-bar-fill" id="xpFill"></div></div>
+      <div class="xp-text">
+        <span id="xpCurrent">0 XP</span>
+        <span id="xpNext">До след. уровня: 100 XP</span>
+      </div>
+    </div>
+  </div>
+  <div class="growth-alert" id="growthAlert">
+    <span>⚠️</span>
+    <div><strong>Красная зона роста:</strong> <span id="weakestStatName">Загрузка...</span> — пора закрыть квест в этой сфере!</div>
+  </div>
+</div>
+
+<!-- BOSS DEBT CARD -->
+<div class="card">
+  <div class="boss-header">
+    <div class="boss-title">🐉 БОСС ГОДА: Долги и налоги</div>
+    <div style="font-size: 13px; font-weight: 700;" id="debtRemainingText">1 800 000 ₽</div>
+  </div>
+  <div class="boss-bar-bg">
+    <div class="boss-bar-fill" id="debtBarFill" style="width: 100%;"></div>
+  </div>
+  <div style="font-size: 12px; color: var(--muted); margin-top: 6px; display:flex; justify-content:space-between;">
+    <span>Погашено: <strong style="color:var(--green);" id="debtPaidText">0 ₽</strong></span>
+    <span>Обязат./мес: 115 000 ₽ (кредит+лизинг)</span>
+  </div>
+  <div class="debt-controls">
+    <input type="number" id="payDebtInput" placeholder="Сумма погашения (₽)">
+    <button class="btn btn-sm" onclick="payDebt()">Нанести удар ⚔️</button>
+  </div>
+</div>
+
+<!-- 5 PILLARS -->
+<div class="card">
+  <h3 style="font-size: 16px; margin-bottom: 14px;">📊 5 Столпов Личности</h3>
+  <div id="statsContainer"></div>
+</div>
+
+<!-- DAILY QUESTS -->
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+    <h3 style="font-size: 16px;">✅ Квесты на сегодня</h3>
+    <span style="font-size:12px; color:var(--muted);" id="questProgressText">0/0</span>
+  </div>
+  <div id="questsList"></div>
+
+  <div class="add-quest-box">
+    <div class="add-quest-row">
+      <input type="text" id="newQuestTitle" placeholder="Новая задача (например: 20 мин английского)">
+      <select id="newQuestStat">
+        <option value="body">💪 Сила и Форма</option>
+        <option value="capital">💰 Капитал и Щит</option>
+        <option value="english">🇬🇧 Голос Мира</option>
+        <option value="order">⚡ Мастерство</option>
+        <option value="mind">❤️ Союз и Разум</option>
+      </select>
+    </div>
+    <button class="btn btn-sm" onclick="addQuest()">+ Добавить квест</button>
+  </div>
+</div>
+
+<!-- 365 DAYS MAP -->
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <h3 style="font-size: 16px;">🗓 Карта трансформации: 365 дней</h3>
+    <span style="font-size:12px; color:var(--muted);" id="activeDaysCount">Активных дней: 0</span>
+  </div>
+  <div class="grid-365" id="grid365"></div>
+</div>
+
+<script>
+const DEFAULT_DATA = {
+  pin: null,
+  startDate: new Date().toISOString().split('T')[0],
+  xp: 0,
+  totalDebt: 1800000,
+  paidDebt: 0,
+  activeDays: [],
+  stats: {
+    body: { name: "Сила и Форма (Тело/суставы)", xp: 10, color: "#00e676" },
+    capital: { name: "Капитал и Щит (Бизнес/долги)", xp: 10, color: "#ffd740" },
+    english: { name: "Голос Мира (Английский с 0)", xp: 5, color: "#40c4ff" },
+    order: { name: "Мастерство и Порядок (Сроки/быт)", xp: 10, color: "#b388ff" },
+    mind: { name: "Союз и Разум (Отношения/ясность)", xp: 10, color: "#ff80ab" }
+  },
+  quests: [
+    { id: 1, title: "Тренировка тела / суставная гимнастика (без отговорок)", stat: "body", xp: 25, done: false },
+    { id: 2, title: "1 ключевое действие по деньгам / клиентам / закрытию долга", stat: "capital", xp: 35, done: false },
+    { id: 3, title: "20 минут английского (слова + проговаривание вслух)", stat: "english", xp: 25, done: false },
+    { id: 4, title: "Закрыть задачу строго в срок + 15 мин на порядок дома", stat: "order", xp: 20, done: false },
+    { id: 5, title: "Искренне выслушать и поддержать любимого человека", stat: "mind", xp: 25, done: false }
+  ]
+};
+
+let state = JSON.parse(localStorage.getItem('life365_v1')) || DEFAULT_DATA;
+
+function save() {
+  localStorage.setItem('life365_v1', JSON.stringify(state));
+  render();
+}
+
+// PIN Logic
+if (state.pin) {
+  document.getElementById('lockHint').innerText = "Введите ваш 4-значный ПИН-код";
+}
+function handlePin() {
+  const val = document.getElementById('pinInput').value.trim();
+  if (val.length !== 4) return alert("Введите 4 цифры");
+  if (!state.pin) {
+    state.pin = val;
+    save();
+    document.getElementById('lockScreen').style.display = 'none';
+  } else if (val === state.pin) {
+    document.getElementById('lockScreen').style.display = 'none';
+  } else {
+    alert("Неверный ПИН-код");
+  }
+}
+
+function getHeroStage(level) {
+  if (level < 3) return { emoji: "🧍‍♂️", rank: "Стадия 1: Пробуждение и выход из тумана" };
+  if (level < 6) return { emoji: "🏃‍♂️", rank: "Стадия 2: Железная дисциплина" };
+  if (level < 10) return { emoji: "🧙‍♂️", rank: "Стадия 3: Маг финансовой и личной силы" };
+  if (level < 15) return { emoji: "🦸‍♂️", rank: "Стадия 4: Архитектор новой реальности" };
+  return { emoji: "👑", rank: "Стадия 5: Абсолютная Свобода 35" };
+}
+
+function toggleQuest(id) {
+  const q = state.quests.find(x => x.id === id);
+  if (!q) return;
+  q.done = !q.done;
+  const delta = q.done ? q.xp : -q.xp;
+  state.xp = Math.max(0, state.xp + delta);
+  state.stats[q.stat].xp = Math.max(0, state.stats[q.stat].xp + delta);
+
+  const today = new Date().toISOString().split('T')[0];
+  const anyDone = state.quests.some(x => x.done);
+  if (anyDone && !state.activeDays.includes(today)) {
+    state.activeDays.push(today);
+  }
+  save();
+}
+
+function addQuest() {
+  const title = document.getElementById('newQuestTitle').value.trim();
+  const stat = document.getElementById('newQuestStat').value;
+  if (!title) return;
+  state.quests.push({ id: Date.now(), title, stat, xp: 25, done: false });
+  document.getElementById('newQuestTitle').value = '';
+  save();
+}
+
+function payDebt() {
+  const amt = Number(document.getElementById('payDebtInput').value);
+  if (!amt || amt <= 0) return;
+  state.paidDebt += amt;
+  const bonusXp = Math.max(10, Math.round(amt / 1000) * 5);
+  state.xp += bonusXp;
+  state.stats.capital.xp += bonusXp;
+  document.getElementById('payDebtInput').value = '';
+  alert(`Удар по Боссу на ${amt.toLocaleString()} ₽! Начислено +${bonusXp} XP к Капиталу.`);
+  save();
+}
+
+function resetDaily() {
+  if (!confirm("Сбросить галочки для нового дня? Весь накопленный опыт, уровень и прогресс по долгам сохранятся.")) return;
+  state.quests.forEach(q => q.done = false);
+  save();
+}
+
+function render() {
+  // Day counter
+  const start = new Date(state.startDate);
+  const now = new Date();
+  const diffDays = Math.min(365, Math.max(1, Math.floor((now - start) / (1000 * 60 * 60 * 24)) + 1));
+  document.getElementById('dayCounterBadge').innerText = `День ${diffDays} из 365`;
+
+  // Level & Hero
+  const level = Math.floor(state.xp / 100) + 1;
+  const currentLevelXp = state.xp % 100;
+  const stage = getHeroStage(level);
+  document.getElementById('heroLevelTitle').innerText = `Уровень ${level} • Герой`;
+  document.getElementById('heroStageDesc').innerText = stage.rank;
+  document.getElementById('heroAvatar').innerText = stage.emoji;
+  document.getElementById('xpFill').style.width = `${currentLevelXp}%`;
+  document.getElementById('xpCurrent').innerText = `${state.xp} XP (Всего)`;
+  document.getElementById('xpNext').innerText = `До ${level + 1} ур.: ${100 - currentLevelXp} XP`;
+
+  // Plumbob color based on today's completion
+  const doneCount = state.quests.filter(q => q.done).length;
+  const ratio = state.quests.length ? doneCount / state.quests.length : 0;
+  const plumbob = document.getElementById('plumbob');
+  if (ratio >= 0.7) { plumbob.style.background = '#00e676'; plumbob.style.boxShadow = '0 0 18px #00e676'; }
+  else if (ratio >= 0.3) { plumbob.style.background = '#ffd740'; plumbob.style.boxShadow = '0 0 18px #ffd740'; }
+  else { plumbob.style.background = '#ff5252'; plumbob.style.boxShadow = '0 0 18px #ff5252'; }
+
+  // Boss Debt
+  const remDebt = Math.max(0, state.totalDebt - state.paidDebt);
+  const debtPct = (remDebt / state.totalDebt) * 100;
+  document.getElementById('debtRemainingText').innerText = `${remDebt.toLocaleString()} ₽`;
+  document.getElementById('debtPaidText').innerText = `${state.paidDebt.toLocaleString()} ₽`;
+  document.getElementById('debtBarFill').style.width = `${debtPct}%`;
+
+  // Stats & Weakest Growth Zone
+  const statsDiv = document.getElementById('statsContainer');
+  statsDiv.innerHTML = '';
+  let minStat = null;
+  const maxStatXp = Math.max(100, ...Object.values(state.stats).map(s => s.xp));
+
+  for (const [key, s] of Object.entries(state.stats)) {
+    if (!minStat || s.xp < minStat.xp) minStat = s;
+    const pct = Math.min(100, Math.round((s.xp / maxStatXp) * 100));
+    statsDiv.innerHTML += `
+      <div class="stat-row">
+        <div class="stat-top">
+          <span>${s.name}</span>
+          <span style="color:${s.color}">${s.xp} XP</span>
+        </div>
+        <div class="stat-bar"><div class="stat-fill" style="width:${pct}%; background:${s.color};"></div></div>
+      </div>`;
+  }
+  if (minStat) document.getElementById('weakestStatName').innerText = minStat.name;
+
+  // Quests
+  const qDiv = document.getElementById('questsList');
+  qDiv.innerHTML = '';
+  document.getElementById('questProgressText').innerText = `${doneCount}/${state.quests.length}`;
+  state.quests.forEach(q => {
+    const statLabel = state.stats[q.stat]?.name.split(' (')[0] || '';
+    qDiv.innerHTML += `
+      <div class="quest-item ${q.done ? 'done' : ''}" onclick="toggleQuest(${q.id})">
+        <div class="checkbox">${q.done ? '✓' : ''}</div>
+        <div class="quest-meta">
+          <div class="quest-title">${q.title}</div>
+          <div class="quest-tag">${statLabel}</div>
+        </div>
+        <div class="quest-xp">+${q.xp} XP</div>
+      </div>`;
+  });
+
+  // 365 Grid
+  const grid = document.getElementById('grid365');
+  grid.innerHTML = '';
+  document.getElementById('activeDaysCount').innerText = `Активных дней: ${state.activeDays.length}`;
+  for (let i = 1; i <= 365; i++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i - 1);
+    const iso = d.toISOString().split('T')[0];
+    const isAct = state.activeDays.includes(iso);
+    const isTod = i === diffDays;
+    grid.innerHTML += `<div class="day-dot ${isAct ? 'active' : ''} ${isTod ? 'today' : ''}"></div>`;
+  }
+}
+
+render();
+</script>
+</body>
+</html>
